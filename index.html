@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clinic Wait Time</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 40px 32px 32px;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+
+    .clinic-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: #94a3b8;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+    }
+
+    .label {
+      font-size: 15px;
+      color: #64748b;
+      margin-bottom: 8px;
+    }
+
+    .wait-number {
+      font-size: 88px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1;
+      letter-spacing: -4px;
+    }
+
+    .wait-unit {
+      font-size: 18px;
+      color: #94a3b8;
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    .closed-title {
+      font-size: 26px;
+      font-weight: 700;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+
+    .closed-hours {
+      font-size: 14px;
+      color: #9ca3af;
+    }
+
+    .no-data-msg {
+      font-size: 17px;
+      color: #9ca3af;
+      line-height: 1.6;
+    }
+
+    .timestamp {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-top: 20px;
+    }
+
+    .stale-warning {
+      margin-top: 20px;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #92400e;
+      line-height: 1.5;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid #f1f5f9;
+      margin: 24px 0 0;
+    }
+
+    .phone-hint {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 12px;
+    }
+
+    .gear-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+    .gear-btn:hover { background: #cbd5e1; }
+
+    .staff-panel {
+      display: none;
+      position: fixed;
+      bottom: 72px;
+      right: 20px;
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      width: 240px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+      border: 1px solid #e2e8f0;
+    }
+    .staff-panel.open { display: block; }
+
+    .staff-panel h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .staff-panel input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 16px;
+      color: #0f172a;
+      outline: none;
+      transition: border-color 0.2s;
+      margin-bottom: 10px;
+    }
+    .staff-panel input:focus { border-color: #3b82f6; }
+
+    .staff-panel .primary-btn {
+      width: 100%;
+      padding: 10px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .staff-panel .primary-btn:hover { background: #1d4ed8; }
+
+    .msg { font-size: 12px; margin-top: 8px; min-height: 16px; }
+    .msg.error { color: #dc2626; }
+    .msg.success { color: #16a34a; }
+
+    .step { }
+    .step.hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="clinic-name">Community Health Clinic</div>
+  <div id="main-display"></div>
+  <div class="timestamp" id="timestamp"></div>
+  <div id="stale-block"></div>
+  <hr class="divider">
+  <div class="phone-hint">📞 Need help? Call us at (555) 000-0000</div>
+</div>
+
+<button class="gear-btn" id="gear-btn" title="Staff update" aria-label="Staff update panel">⚙</button>
+
+<div class="staff-panel" id="staff-panel">
+  <h3>Staff Update</h3>
+
+  <div class="step" id="pin-step">
+    <input type="password" id="pin-input" placeholder="Enter 4-digit PIN"
+           maxlength="4" inputmode="numeric" autocomplete="off">
+    <button class="primary-btn" onclick="checkPin()">Continue</button>
+    <div class="msg error" id="pin-msg"></div>
+  </div>
+
+  <div class="step hidden" id="update-step">
+    <input type="number" id="wait-input"
+           placeholder="Wait time in minutes"
+           min="0" max="300" inputmode="numeric">
+    <button class="primary-btn" onclick="submitUpdate()">Update</button>
+    <div class="msg" id="update-msg"></div>
+  </div>
+</div>
+
+<script>
+  const PIN = '1234';
+  const STALE_MS = 2 * 60 * 60 * 1000;
+  const OPEN_HOUR = 8;
+  const CLOSE_HOUR = 18;
+  const OPEN_DAYS = [1, 2, 3, 4, 5];
+
+  function isOpen() {
+    const n = new Date();
+    return OPEN_DAYS.includes(n.getDay()) &&
+           n.getHours() >= OPEN_HOUR &&
+           n.getHours() < CLOSE_HOUR;
+  }
+
+  function getData() {
+    try { return JSON.parse(localStorage.getItem('cwt') || 'null'); }
+    catch { return null; }
+  }
+
+  function saveData(minutes) {
+    localStorage.setItem('cwt', JSON.stringify({ m: minutes, t: Date.now() }));
+  }
+
+  function ago(ts) {
+    const diff = Math.round((Date.now() - ts) / 60000);
+    if (diff < 1) return 'just now';
+    if (diff === 1) return '1 min ago';
+    if (diff < 60) return `${diff} mins ago`;
+    const h = Math.floor(diff / 60);
+    return `${h}hr${h > 1 ? 's' : ''} ago`;
+  }
+
+  function render() {
+    const disp = document.getElementById('main-display');
+    const ts   = document.getElementById('timestamp');
+    const stale = document.getElementById('stale-block');
+
+    ts.textContent = '';
+    stale.innerHTML = '';
+
+    if (!isOpen()) {
+      disp.innerHTML = `
+        <div class="closed-title">We're closed right now</div>
+        <div class="closed-hours">Open Monday – Friday · 8 AM – 6 PM</div>`;
+      return;
+    }
+
+    const d = getData();
+
+    if (!d) {
+      disp.innerHTML = `
+        <div class="label">Wait time</div>
+        <div class="no-data-msg">Not yet available.<br>Please call us to check.</div>`;
+      return;
+    }
+
+    const isStale = (Date.now() - d.t) > STALE_MS;
+
+    disp.innerHTML = `
+      <div class="label">Estimated wait time</div>
+      <div class="wait-number">${d.m}</div>
+      <div class="wait-unit">minutes</div>`;
+
+    ts.textContent = `Last updated ${ago(d.t)}`;
+
+    if (isStale) {
+      stale.innerHTML = `
+        <div class="stale-warning">
+          ⚠️ This may be outdated. Call the clinic to confirm before travelling.
+        </div>`;
+    }
+  }
+
+  render();
+  setInterval(render, 60000);
+
+  document.getElementById('gear-btn').addEventListener('click', () => {
+    const panel = document.getElementById('staff-panel');
+    const isOpen = panel.classList.toggle('open');
+    if (isOpen) {
+      show('pin-step'); hide('update-step');
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-msg').textContent = '';
+      document.getElementById('wait-input').value = '';
+      document.getElementById('update-msg').textContent = '';
+      document.getElementById('pin-input').focus();
+    }
+  });
+
+  function show(id) { document.getElementById(id).classList.remove('hidden'); }
+  function hide(id) { document.getElementById(id).classList.add('hidden'); }
+
+  function checkPin() {
+    const val = document.getElementById('pin-input').value.trim();
+    if (val === PIN) {
+      hide('pin-step'); show('update-step');
+      document.getElementById('wait-input').focus();
+    } else {
+      document.getElementById('pin-msg').textContent = 'Incorrect PIN. Try again.';
+    }
+  }
+
+  function submitUpdate() {
+    const val = document.getElementById('wait-input').value;
+    const msgEl = document.getElementById('update-msg');
+    const n = parseInt(val);
+
+    if (val === '' || isNaN(n) || n < 0 || n > 300) {
+      msgEl.className = 'msg error';
+      msgEl.textContent = 'Enter a number between 0 and 300.';
+      return;
+    }
+
+    saveData(n);
+    render();
+
+    msgEl.className = 'msg success';
+    msgEl.textContent = `✓ Updated to ${n} minutes`;
+
+    setTimeout(() => {
+      document.getElementById('staff-panel').classList.remove('open');
+      show('pin-step'); hide('update-step');
+      msgEl.textContent = '';
+    }, 1500);
+  }
+
+  document.getElementById('pin-input')
+    .addEventListener('keydown', e => { if (e.key === 'Enter') checkPin(); });
+  document.getElementById('wait-input')
+    .addEventListener('keydown', e => { if (e.key === 'Enter') submitUpdate(); });
+</script>
+</body>
+</html>
