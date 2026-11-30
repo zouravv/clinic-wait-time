@@ -3,10 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clinic Wait Time</title>
+  <title>Clinic Wait Time — Community Health Clinic</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+    /* ── Skip link (accessibility) ── */
+    .skip-link {
+      position: absolute;
+      top: -100%;
+      left: 16px;
+      background: #1e40af;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 0 0 8px 8px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 999;
+      text-decoration: none;
+      transition: top 0.1s;
+    }
+    .skip-link:focus { top: 0; }
+
+    /* ── Page ── */
     body {
       font-family: system-ui, -apple-system, sans-serif;
       background: #f0f4f8;
@@ -18,10 +37,17 @@
       padding: 24px;
     }
 
+    /* ── Focus rings — always visible ── */
+    :focus-visible {
+      outline: 3px solid #2563eb;
+      outline-offset: 3px;
+    }
+
+    /* ── Card ── */
     .card {
       background: white;
       border-radius: 20px;
-      padding: 40px 32px 32px;
+      padding: 36px 32px 28px;
       max-width: 380px;
       width: 100%;
       text-align: center;
@@ -29,122 +55,192 @@
     }
 
     .clinic-name {
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 700;
       color: #94a3b8;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       margin-bottom: 28px;
     }
 
+    /* ── Wait display ── */
     .label {
-      font-size: 15px;
+      font-size: 14px;
       color: #64748b;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
+      font-weight: 500;
     }
 
     .wait-number {
-      font-size: 88px;
+      font-size: 96px;
       font-weight: 800;
-      color: #0f172a;
       line-height: 1;
       letter-spacing: -4px;
+      /* colour set by JS */
     }
+    .wait-number.low  { color: #15803d; }  /* <20 min — green  */
+    .wait-number.mid  { color: #b45309; }  /* 20–45  — amber  */
+    .wait-number.high { color: #b91c1c; }  /* >45    — red    */
 
     .wait-unit {
-      font-size: 18px;
+      font-size: 17px;
       color: #94a3b8;
       margin-top: 4px;
       font-weight: 500;
     }
 
+    /* urgency badge — text label alongside colour */
+    .urgency-badge {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+    .urgency-badge.low  { background: #dcfce7; color: #166534; }
+    .urgency-badge.mid  { background: #fef3c7; color: #92400e; }
+    .urgency-badge.high { background: #fee2e2; color: #991b1b; }
+
+    /* ── Closed ── */
+    .closed-icon { font-size: 32px; margin-bottom: 10px; }
     .closed-title {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 700;
       color: #374151;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
+    }
+    .closed-hours { font-size: 14px; color: #9ca3af; margin-bottom: 12px; }
+    .closed-urgent {
+      font-size: 13px;
+      color: #2563eb;
+      font-weight: 600;
     }
 
-    .closed-hours {
-      font-size: 14px;
-      color: #9ca3af;
-    }
-
+    /* ── No data ── */
     .no-data-msg {
-      font-size: 17px;
-      color: #9ca3af;
+      font-size: 16px;
+      color: #6b7280;
       line-height: 1.6;
     }
+    .no-data-cta {
+      display: block;
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #2563eb;
+    }
 
+    /* ── Timestamp ── */
     .timestamp {
-      font-size: 13px;
-      color: #cbd5e1;
-      margin-top: 20px;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 18px;
     }
 
+    /* ── Stale warning ── */
     .stale-warning {
-      margin-top: 20px;
+      margin-top: 16px;
       background: #fffbeb;
-      border: 1px solid #fcd34d;
+      border: 1.5px solid #f59e0b;
       border-radius: 10px;
-      padding: 12px 16px;
+      padding: 12px 14px;
       font-size: 13px;
-      color: #92400e;
+      color: #78350f;
       line-height: 1.5;
+      text-align: left;
     }
+    .stale-warning strong { font-weight: 700; }
 
+    /* ── Divider + contact ── */
     .divider {
       border: none;
       border-top: 1px solid #f1f5f9;
-      margin: 24px 0 0;
+      margin: 22px 0 0;
     }
-
-    .phone-hint {
-      font-size: 12px;
-      color: #cbd5e1;
+    .contact {
+      font-size: 13px;
+      color: #64748b;
       margin-top: 12px;
     }
+    .contact a {
+      color: #2563eb;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .contact a:hover { text-decoration: underline; }
 
-    .gear-btn {
+    /* ── Staff update button — labelled ── */
+    .staff-btn {
       position: fixed;
       bottom: 20px;
       right: 20px;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: #e2e8f0;
-      border: none;
-      font-size: 18px;
-      cursor: pointer;
-      color: #94a3b8;
       display: flex;
       align-items: center;
-      justify-content: center;
-      transition: background 0.2s;
+      gap: 7px;
+      padding: 10px 16px;
+      background: #e2e8f0;
+      border: none;
+      border-radius: 24px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
     }
-    .gear-btn:hover { background: #cbd5e1; }
+    .staff-btn:hover { background: #cbd5e1; }
+    .staff-btn:active { transform: scale(0.97); }
+    .staff-btn-icon { font-size: 15px; }
 
+    /* ── Staff panel ── */
     .staff-panel {
       display: none;
       position: fixed;
-      bottom: 72px;
+      bottom: 68px;
       right: 20px;
       background: white;
       border-radius: 16px;
       padding: 20px;
-      width: 240px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+      width: 256px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.14);
       border: 1px solid #e2e8f0;
     }
     .staff-panel.open { display: block; }
 
-    .staff-panel h3 {
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .panel-title {
       font-size: 13px;
-      font-weight: 600;
-      color: #475569;
-      margin-bottom: 14px;
+      font-weight: 700;
+      color: #374151;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
+    }
+    .panel-close {
+      background: none;
+      border: none;
+      font-size: 18px;
+      color: #9ca3af;
+      cursor: pointer;
+      line-height: 1;
+      padding: 2px;
+    }
+    .panel-close:hover { color: #374151; }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #6b7280;
+      margin-bottom: 6px;
+      text-align: left;
     }
 
     .staff-panel input {
@@ -153,79 +249,136 @@
       border: 1.5px solid #e2e8f0;
       border-radius: 10px;
       font-size: 16px;
-      color: #0f172a;
+      color: #111827;
       outline: none;
-      transition: border-color 0.2s;
+      transition: border-color 0.15s;
       margin-bottom: 10px;
+      background: #f9fafb;
     }
-    .staff-panel input:focus { border-color: #3b82f6; }
+    .staff-panel input:focus { border-color: #3b82f6; background: white; }
+    .staff-panel input[aria-invalid="true"] { border-color: #ef4444; }
 
-    .staff-panel .primary-btn {
+    .primary-btn {
       width: 100%;
-      padding: 10px;
+      padding: 11px;
       background: #2563eb;
       color: white;
       border: none;
       border-radius: 10px;
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
-      transition: background 0.2s;
+      transition: background 0.15s;
     }
-    .staff-panel .primary-btn:hover { background: #1d4ed8; }
+    .primary-btn:hover { background: #1d4ed8; }
 
-    .msg { font-size: 12px; margin-top: 8px; min-height: 16px; }
+    .msg {
+      font-size: 12px;
+      margin-top: 8px;
+      min-height: 18px;
+      text-align: left;
+      line-height: 1.4;
+    }
     .msg.error { color: #dc2626; }
     .msg.success { color: #16a34a; }
 
-    .step { }
     .step.hidden { display: none; }
   </style>
 </head>
 <body>
 
-<div class="card">
-  <div class="clinic-name">Community Health Clinic</div>
-  <div id="main-display"></div>
-  <div class="timestamp" id="timestamp"></div>
+<!-- Skip link: keyboard / screen-reader users jump straight to main content -->
+<a class="skip-link" href="#main">Skip to wait time</a>
+
+<main id="main" class="card">
+  <div class="clinic-name" aria-hidden="true">Community Health Clinic</div>
+
+  <!--
+    role="status" + aria-live="polite":
+    Screen readers announce whenever this region's content changes,
+    so a visually impaired patient hears the updated number automatically.
+  -->
+  <div id="wait-display" role="status" aria-live="polite" aria-label="Current wait time information"></div>
+
+  <div class="timestamp" id="timestamp" aria-label="Last updated time"></div>
   <div id="stale-block"></div>
+
   <hr class="divider">
-  <div class="phone-hint">📞 Need help? Call us at (555) 000-0000</div>
-</div>
+  <div class="contact">
+    📞 Need help? Call <a href="tel:+15550000000">(555) 000-0000</a>
+  </div>
+</main>
 
-<button class="gear-btn" id="gear-btn" title="Staff update" aria-label="Staff update panel">⚙</button>
+<!-- Staff update button — labelled with text, not just an icon -->
+<button
+  class="staff-btn"
+  id="staff-btn"
+  aria-expanded="false"
+  aria-controls="staff-panel"
+  aria-label="Open staff update panel"
+>
+  <span class="staff-btn-icon" aria-hidden="true">⚙</span>
+  Staff Update
+</button>
 
-<div class="staff-panel" id="staff-panel">
-  <h3>Staff Update</h3>
-
-  <div class="step" id="pin-step">
-    <input type="password" id="pin-input" placeholder="Enter 4-digit PIN"
-           maxlength="4" inputmode="numeric" autocomplete="off">
-    <button class="primary-btn" onclick="checkPin()">Continue</button>
-    <div class="msg error" id="pin-msg"></div>
+<div
+  class="staff-panel"
+  id="staff-panel"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Staff update panel"
+>
+  <div class="panel-header">
+    <span class="panel-title">Staff Update</span>
+    <button class="panel-close" id="panel-close" aria-label="Close staff panel">✕</button>
   </div>
 
+  <!-- Step 1: PIN -->
+  <div class="step" id="pin-step">
+    <label class="field-label" for="pin-input">Enter staff PIN</label>
+    <input
+      type="password"
+      id="pin-input"
+      maxlength="4"
+      inputmode="numeric"
+      autocomplete="off"
+      aria-describedby="pin-msg"
+      aria-invalid="false"
+      placeholder="4-digit PIN"
+    >
+    <button class="primary-btn" onclick="checkPin()">Continue →</button>
+    <div class="msg error" id="pin-msg" role="alert" aria-live="assertive"></div>
+  </div>
+
+  <!-- Step 2: Wait time input -->
   <div class="step hidden" id="update-step">
-    <input type="number" id="wait-input"
-           placeholder="Wait time in minutes"
-           min="0" max="300" inputmode="numeric">
-    <button class="primary-btn" onclick="submitUpdate()">Update</button>
-    <div class="msg" id="update-msg"></div>
+    <label class="field-label" for="wait-input">Current wait time (minutes)</label>
+    <input
+      type="number"
+      id="wait-input"
+      min="0"
+      max="300"
+      inputmode="numeric"
+      aria-describedby="update-msg"
+      placeholder="e.g. 25"
+    >
+    <button class="primary-btn" onclick="submitUpdate()">Save wait time</button>
+    <div class="msg" id="update-msg" role="alert" aria-live="assertive"></div>
   </div>
 </div>
 
 <script>
-  const PIN = '1234';
-  const STALE_MS = 2 * 60 * 60 * 1000;
-  const OPEN_HOUR = 8;
+  const PIN        = '1234';
+  const STALE_MS   = 2 * 60 * 60 * 1000; // 2 hours
+  const OPEN_HOUR  = 8;
   const CLOSE_HOUR = 18;
-  const OPEN_DAYS = [1, 2, 3, 4, 5];
+  const OPEN_DAYS  = [1, 2, 3, 4, 5]; // Mon–Fri
 
   function isOpen() {
     const n = new Date();
-    return OPEN_DAYS.includes(n.getDay()) &&
-           n.getHours() >= OPEN_HOUR &&
-           n.getHours() < CLOSE_HOUR;
+    return OPEN_DAYS.includes(n.getDay())
+      && n.getHours() >= OPEN_HOUR
+      && n.getHours() < CLOSE_HOUR;
   }
 
   function getData() {
@@ -239,25 +392,35 @@
 
   function ago(ts) {
     const diff = Math.round((Date.now() - ts) / 60000);
-    if (diff < 1) return 'just now';
+    if (diff < 1)  return 'just now';
     if (diff === 1) return '1 min ago';
     if (diff < 60) return `${diff} mins ago`;
     const h = Math.floor(diff / 60);
-    return `${h}hr${h > 1 ? 's' : ''} ago`;
+    return `${h} hr${h > 1 ? 's' : ''} ago`;
+  }
+
+  /* urgency tier — also drives the text badge (not just colour) */
+  function urgencyFor(mins) {
+    if (mins < 20) return { cls: 'low',  label: 'Short wait'  };
+    if (mins < 46) return { cls: 'mid',  label: 'Moderate wait' };
+    return               { cls: 'high', label: 'Long wait'   };
   }
 
   function render() {
-    const disp = document.getElementById('main-display');
-    const ts   = document.getElementById('timestamp');
+    const disp  = document.getElementById('wait-display');
+    const ts    = document.getElementById('timestamp');
     const stale = document.getElementById('stale-block');
 
-    ts.textContent = '';
+    ts.textContent  = '';
     stale.innerHTML = '';
 
     if (!isOpen()) {
       disp.innerHTML = `
+        <div class="closed-icon" aria-hidden="true">🏥</div>
         <div class="closed-title">We're closed right now</div>
-        <div class="closed-hours">Open Monday – Friday · 8 AM – 6 PM</div>`;
+        <div class="closed-hours">Open Monday – Friday · 8 AM – 6 PM</div>
+        <div class="closed-urgent">Need urgent care? <a href="tel:+15550000000"
+          style="color:#2563eb;font-weight:700;">Call us</a> or visit your nearest A&amp;E.</div>`;
       return;
     }
 
@@ -266,23 +429,27 @@
     if (!d) {
       disp.innerHTML = `
         <div class="label">Wait time</div>
-        <div class="no-data-msg">Not yet available.<br>Please call us to check.</div>`;
+        <div class="no-data-msg">Wait time not yet posted today.</div>
+        <span class="no-data-cta">📞 Call us at (555) 000-0000 for current status</span>`;
       return;
     }
 
     const isStale = (Date.now() - d.t) > STALE_MS;
+    const urg     = urgencyFor(d.m);
 
     disp.innerHTML = `
       <div class="label">Estimated wait time</div>
-      <div class="wait-number">${d.m}</div>
-      <div class="wait-unit">minutes</div>`;
+      <div class="wait-number ${urg.cls}" aria-label="${d.m} minutes">${d.m}</div>
+      <div class="wait-unit">minutes</div>
+      <span class="urgency-badge ${urg.cls}" aria-label="Wait status: ${urg.label}">${urg.label}</span>`;
 
     ts.textContent = `Last updated ${ago(d.t)}`;
 
     if (isStale) {
       stale.innerHTML = `
-        <div class="stale-warning">
-          ⚠️ This may be outdated. Call the clinic to confirm before travelling.
+        <div class="stale-warning" role="alert">
+          <strong>⚠ This information may be outdated.</strong><br>
+          Call the clinic before travelling to confirm current wait times.
         </div>`;
     }
   }
@@ -290,60 +457,85 @@
   render();
   setInterval(render, 60000);
 
-  document.getElementById('gear-btn').addEventListener('click', () => {
-    const panel = document.getElementById('staff-panel');
-    const isOpen = panel.classList.toggle('open');
-    if (isOpen) {
-      show('pin-step'); hide('update-step');
-      document.getElementById('pin-input').value = '';
-      document.getElementById('pin-msg').textContent = '';
-      document.getElementById('wait-input').value = '';
-      document.getElementById('update-msg').textContent = '';
-      document.getElementById('pin-input').focus();
-    }
-  });
+  /* ── Staff panel ── */
+  const staffBtn = document.getElementById('staff-btn');
+  const panel    = document.getElementById('staff-panel');
+
+  function openPanel() {
+    panel.classList.add('open');
+    staffBtn.setAttribute('aria-expanded', 'true');
+    show('pin-step'); hide('update-step');
+    document.getElementById('pin-input').value = '';
+    document.getElementById('pin-msg').textContent = '';
+    document.getElementById('wait-input').value = '';
+    document.getElementById('update-msg').textContent = '';
+    document.getElementById('pin-input').removeAttribute('aria-invalid');
+    document.getElementById('pin-input').focus();
+  }
+
+  function closePanel() {
+    panel.classList.remove('open');
+    staffBtn.setAttribute('aria-expanded', 'false');
+    staffBtn.focus();
+  }
+
+  staffBtn.addEventListener('click', () =>
+    panel.classList.contains('open') ? closePanel() : openPanel()
+  );
+  document.getElementById('panel-close').addEventListener('click', closePanel);
 
   function show(id) { document.getElementById(id).classList.remove('hidden'); }
   function hide(id) { document.getElementById(id).classList.add('hidden'); }
 
   function checkPin() {
-    const val = document.getElementById('pin-input').value.trim();
+    const val   = document.getElementById('pin-input').value.trim();
+    const msgEl = document.getElementById('pin-msg');
+    const input = document.getElementById('pin-input');
     if (val === PIN) {
-      hide('pin-step'); show('update-step');
+      input.setAttribute('aria-invalid', 'false');
+      msgEl.textContent = '';
+      hide('pin-step');
+      show('update-step');
       document.getElementById('wait-input').focus();
     } else {
-      document.getElementById('pin-msg').textContent = 'Incorrect PIN. Try again.';
+      input.setAttribute('aria-invalid', 'true');
+      /* Specific error — not just "wrong" */
+      msgEl.textContent = val.length < 4
+        ? 'PIN must be 4 digits. Try again.'
+        : 'Incorrect PIN. Contact your clinic manager if you need access.';
     }
   }
 
   function submitUpdate() {
-    const val = document.getElementById('wait-input').value;
+    const val   = document.getElementById('wait-input').value;
     const msgEl = document.getElementById('update-msg');
-    const n = parseInt(val);
+    const n     = parseInt(val);
 
     if (val === '' || isNaN(n) || n < 0 || n > 300) {
-      msgEl.className = 'msg error';
-      msgEl.textContent = 'Enter a number between 0 and 300.';
+      msgEl.className   = 'msg error';
+      msgEl.textContent = 'Enter a number between 0 and 300 minutes.';
       return;
     }
 
     saveData(n);
     render();
 
-    msgEl.className = 'msg success';
-    msgEl.textContent = `✓ Updated to ${n} minutes`;
+    msgEl.className   = 'msg success';
+    msgEl.textContent = `✓ Wait time updated to ${n} minutes`;
 
-    setTimeout(() => {
-      document.getElementById('staff-panel').classList.remove('open');
-      show('pin-step'); hide('update-step');
-      msgEl.textContent = '';
-    }, 1500);
+    setTimeout(closePanel, 1600);
   }
 
+  /* Keyboard: Enter submits the active step */
   document.getElementById('pin-input')
     .addEventListener('keydown', e => { if (e.key === 'Enter') checkPin(); });
   document.getElementById('wait-input')
     .addEventListener('keydown', e => { if (e.key === 'Enter') submitUpdate(); });
+
+  /* Escape closes panel */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && panel.classList.contains('open')) closePanel();
+  });
 </script>
 </body>
 </html>
